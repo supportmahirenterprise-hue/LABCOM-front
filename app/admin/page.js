@@ -892,6 +892,12 @@ export default function AdminPage() {
       return true;
     });
 
+    const getRecentTimestamp = (u) => {
+      const raw = u?.lastLoginAt || u?.createdAt || u?.settings?.updatedAt || 0;
+      const ts = new Date(raw).getTime();
+      return Number.isFinite(ts) ? ts : 0;
+    };
+
     // Dynamic KPI Sorting
     if (selectedKpi) {
       list = [...list].sort((a, b) => {
@@ -911,13 +917,18 @@ export default function AdminPage() {
           if (a.isSuperAdmin && !b.isSuperAdmin) return -1;
           if (!a.isSuperAdmin && b.isSuperAdmin) return 1;
         }
-        return (a.name || a.email).localeCompare(b.name || b.email);
+        const dateDiff = getRecentTimestamp(b) - getRecentTimestamp(a);
+        if (dateDiff !== 0) return dateDiff;
+        return (a.name || a.email || "").localeCompare(b.name || b.email || "");
       });
     } else {
+      // Default sort: SuperAdmin first, then most recent users on top
       list = [...list].sort((a, b) => {
         if (a.isSuperAdmin && !b.isSuperAdmin) return -1;
         if (!a.isSuperAdmin && b.isSuperAdmin) return 1;
-        return (a.name || a.email).localeCompare(b.name || b.email);
+        const dateDiff = getRecentTimestamp(b) - getRecentTimestamp(a);
+        if (dateDiff !== 0) return dateDiff;
+        return (a.name || a.email || "").localeCompare(b.name || b.email || "");
       });
     }
 
